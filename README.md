@@ -1,34 +1,50 @@
-# FPLab public IP tools
+# What is my public IP? A small CLI
 
-Small CLI examples that use the [FPLab public IP endpoint](https://fplab.app/ip) to inspect the network address visible to a script or proxy.
+`get-public-ip.sh` prints the public IP address that an HTTP service sees for your request. It is useful when checking a VPN, a proxy, or the network route used by a terminal.
 
-## Shell: print the observed address
+The script uses the [FPLab public IP endpoint](https://fplab.app/ip), which returns JSON with the observed address and optional network details.
 
-Requires `curl`.
+## Requirements
+
+- `curl`
+- `sed` for `--ip-only` (included with Git Bash, WSL, and common Unix systems)
+
+## Usage
 
 ```sh
+chmod +x get-public-ip.sh
 ./get-public-ip.sh
 ```
 
-Set `FPLAB_IP_ENDPOINT` to use another compatible endpoint during testing.
-
-## Python: verify a proxy egress address
-
-Uses only the Python standard library.
+By default, the command prints the complete JSON response. Print only the address for shell scripts:
 
 ```sh
-python3 verify-proxy-egress.py --expected 203.0.113.10
+./get-public-ip.sh --ip-only
 ```
 
-The command exits with status `0` when the observed IP matches, `1` on mismatch, and `2` when the request or response is invalid. This is useful in a deployment check after configuring an outbound proxy.
+Force an IPv4 or IPv6 connection when the current network supports it:
 
-## Endpoint behavior
+```sh
+./get-public-ip.sh --ipv4 --ip-only
+./get-public-ip.sh --ipv6 --ip-only
+```
 
-- Endpoint: `GET https://fplab.app/ip` (versioned path: `/api/v1/ip`)
-- No API key is required.
-- Default limit: 30 requests per minute per client IP, burst 10. A `429` response includes `Retry-After`.
-- The endpoint reports the request's observed public IP. It does not look up arbitrary IPs supplied in query parameters.
-- ASN and geolocation may be unavailable. Location fields are approximate and are not a reputation score.
-- The endpoint does not create a scan or fingerprint report. On a geolocation cache miss, the service may send the caller IP to its configured geolocation provider. Standard proxy access logs may retain request metadata under the service's logging policy.
+Set `FPLAB_IP_ENDPOINT` or pass `--endpoint URL` to use a compatible endpoint during development:
 
-Use the service at a reasonable rate. These scripts make one request per invocation and do not retry automatically.
+```sh
+FPLAB_IP_ENDPOINT=https://fplab.app/ip ./get-public-ip.sh --ip-only
+```
+
+The request has a 3 second connection timeout and a 10 second total timeout. The script does not retry automatically.
+
+## Notes
+
+The endpoint reports the address seen for this request. A result can differ from what another application sees if it uses a different proxy, VPN, or network route. Country and ASN details may be unavailable; location is approximate.
+
+The endpoint does not create a browser scan or fingerprint report. On a geolocation cache miss, the service may send the caller IP to its configured geolocation provider. Standard proxy access logs may retain request metadata under the service's logging policy.
+
+For browser fingerprint and privacy checks, see the [FPLab report](https://fplab.app/en).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
